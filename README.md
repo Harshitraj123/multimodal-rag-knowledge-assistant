@@ -1,558 +1,240 @@
-🧠 Multimodal RAG Knowledge Assistant
-
-A document-intelligence application for asking questions across text, tables, charts, diagrams, and images in a document collection. The project combines Retrieval-Augmented Generation (RAG) with hybrid search, optional reranking, grounded citations, retrieval evaluation, a FastAPI backend, and a Streamlit interface.
-
-Project status: The codebase includes the components and test suite described below. Run the setup and verification steps in your environment before treating every feature as end-to-end verified. No benchmark scores or performance improvements are claimed in this README.
-
-📌 Project Overview
-
-A basic document chatbot can struggle when documents contain many pages, tables, and visual elements. Sending entire documents to an LLM can also add irrelevant context and make it harder to trace an answer back to its source.
-
-This project follows a retrieval-first approach: documents are processed and indexed, relevant evidence is retrieved for a user query, and the answer-generation stage uses that evidence to produce a response with source references.
-
-🎯 Key Objectives
-
-Build a modular ingestion and retrieval pipeline for multiple document formats.
-
-Combine dense semantic retrieval with sparse keyword retrieval.
-
-Improve retrieval relevance through rank fusion and optional refinement strategies.
-
-Support text, tables, page renders, and image-oriented retrieval workflows.
-
-Generate answers with source-grounded citations.
-
-Evaluate retrieval quality using standard ranking metrics.
-
-Expose the application through a REST API and an interactive web interface.
-
-Keep local development, configuration, and containerization documented and reproducible.
-
-🚀 Features
-
-1. 📄 Multi-format Document Ingestion
-
-Supports PDF, DOCX, TXT, Markdown, CSV, PPTX, PNG, and JPG/JPEG inputs in the document-loading code.
-
-Extracts text and structured tables where supported by the source format.
-
-Processes PDF page renders and embedded visual content for visual retrieval workflows.
-
-Uses chunking and metadata to prepare content for retrieval.
-
-Includes document-processing and ingestion pipeline modules.
-
-2. 🔎 Hybrid Information Retrieval
-
-Dense retrieval: Uses Sentence Transformers embeddings with ChromaDB for semantic similarity search.
-
-Sparse retrieval: Uses BM25 for keyword-based matching.
-
-Rank fusion: Combines dense and sparse result rankings with Reciprocal Rank Fusion (RRF).
-
-Candidate retrieval: Supports retrieving a broader candidate set before optional refinement.
-
-3. 🖼️ Multimodal and Visual Retrieval
-
-Creates searchable descriptions of visual content through the configured vision provider.
-
-Includes a visual retriever for searching indexed visual descriptions.
-
-Supports workflows involving document page renders and embedded images.
-
-Uses a configurable local Ollama vision model in the example environment configuration.
-
-Vision behavior depends on the selected provider, installed model, and available hardware. Verify image-question-answering workflows locally before describing them as fully operational.
-
-4. 🧭 Query Enhancement
-
-The codebase includes modules for several query-processing strategies:
-
-Query rewriting
-
-Query expansion
-
-Multi-query retrieval
-
-Query decomposition
-
-Hypothetical Document Embeddings (HyDE)
-
-Follow-up query reformulation for conversational context
-
-These strategies can help adapt a user question before or during retrieval. Their effectiveness depends on the model configuration and the query being asked.
-
-5. 🎯 Retrieval Refinement
-
-Cross-encoder reranking: Optional second-stage ranking of retrieved candidates.
-
-Maximum Marginal Relevance (MMR): Optional diversification of results to balance relevance and diversity.
-
-Configuration flags allow these refinement stages to be enabled or disabled.
-
-6. 🧾 Grounded Answer Generation
-
-Generates answers from retrieved context through a configurable LLM provider.
-
-Includes citation formatting and validation components.
-
-Supports a local Ollama text-generation configuration by default in .env.example.
-
-Keeps provider configuration separate from the RAG pipeline code.
-
-Citations improve traceability, but they do not guarantee that every generated statement is correct. Verify important answers against the cited documents.
-
-7. 📊 Retrieval Evaluation
-
-The project includes an evaluation dataset and code for retrieval metrics such as:
-
-Metric
-
-What it measures
-
-Hit@k
-
-Whether a relevant item appears among the top k results.
-
-Recall@k
-
-The fraction of known relevant items found among the top k results.
-
-MRR
-
-The reciprocal rank of the first relevant result, averaged across queries.
-
-nDCG@k
-
-Ranking quality that accounts for the position and relevance of results.
-
-Metric values depend on the evaluation dataset, relevance labels, retrieval configuration, and model settings. Add numerical results only after running and documenting a reproducible evaluation.
-
-8. 🌐 API and Interactive Interface
-
-FastAPI backend: REST endpoints, request/response schemas, and interactive API documentation.
-
-Streamlit frontend: Interactive application with pages for document question answering and retrieval/evaluation workflows.
-
-Docker support: The repository includes a Dockerfile and docker-compose.yml for container-based experimentation.
-
-🏗️ Project Architecture
-
-The application is organized around document ingestion, indexing, retrieval, and grounded generation.
-
-                         DOCUMENT INGESTION
-  PDF / DOCX / TXT / MD / CSV / PPTX / PNG / JPG
-                            │
-                            ▼
-                 Loaders + Document Processing
-                            │
-                            ▼
-                     Chunking + Metadata
-                            │
-               ┌────────────┴────────────┐
-               ▼                         ▼
-       Dense Embeddings            Sparse Index
-       Sentence Transformers       BM25
-               │                         │
-               ▼                         ▼
-            ChromaDB                BM25 Retrieval
-               └────────────┬────────────┘
-                            ▼
-                  Hybrid Rank Fusion (RRF)
-                            │
-                 Optional MMR / Reranking
-                            │
-                            ▼
-                     Relevant Context
-                            │
-                 Configured LLM Provider
-                            │
-                            ▼
-                 Answer + Source Citations
-
-  Visual path: Images / Page Renders → Vision Descriptions → Visual Retrieval
-
-  Access layer: Streamlit UI ↔ FastAPI Backend
-
-Main Pipeline Stages
-
-Ingestion: Load supported documents and extract available text, tables, and visual content.
-
-Processing: Split extracted content into chunks and attach metadata.
-
-Indexing: Create embeddings and maintain dense and sparse retrieval indexes.
-
-Query processing: Optionally rewrite, expand, decompose, or generate variants of a question.
-
-Retrieval: Search the dense and sparse indexes and combine rankings.
-
-Refinement: Optionally diversify or rerank the candidate results.
-
-Generation: Assemble context and generate an answer with source citations.
-
-Evaluation: Use the supplied dataset and retrieval metrics to inspect search quality.
-
-🧰 Technology Stack
-
-Category
-
-Technologies
-
-Language
-
-Python 3.11+
-
-API
-
-FastAPI, Uvicorn, Pydantic
-
-UI
-
-Streamlit
-
-Embeddings
-
-Sentence Transformers, all-MiniLM-L6-v2
-
-Vector database
-
-ChromaDB
-
-Sparse retrieval
-
-rank-bm25 / BM25Okapi
-
-Reranking
-
-Cross-encoder model, optional
-
-Query strategies
-
-Rewrite, expansion, multi-query, decomposition, HyDE
-
-LLM / vision providers
-
-Ollama by default in the example configuration; provider code is configurable
-
-Document processing
-
-pdfplumber, python-docx, python-pptx, Pillow, CSV utilities
-
-Evaluation
-
-Hit@k, Recall@k, MRR, nDCG@k and answer-metric utilities
-
-Testing
-
-pytest
-
-Packaging
-
-Docker, Docker Compose
-
-Development tools
-
-Git, GitHub, VS Code
-
-📂 Project Structure
-
-multimodal-rag-knowledge-assistant/
+<div align="center">
+
+# Multimodal RAG Knowledge Assistant
+
+**Document intelligence with hybrid retrieval, visual evidence and grounded citations**
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-Interface-FF4B4B?logo=streamlit&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-7547C8)
+![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-222222)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+[Architecture](#architecture) · [Quick start](#quick-start) · [API](#api-reference) · [Evaluation](#evaluation) · [Documentation](#documentation)
+
+</div>
+
+---
+
+## Overview
+
+A retrieval-augmented generation system designed to answer questions over document collections containing text, tables and visual content. It separates ingestion, indexing, query processing, retrieval and generation so that retrieval strategies can be evaluated independently of the language model.
+
+The goal is not merely to chat with PDFs, but to retrieve relevant evidence, expose citations and make retrieval behavior inspectable.
+
+## Core capabilities
+
+| Capability | Approach |
+| --- | --- |
+| Document ingestion | PDF, DOCX, TXT, Markdown, CSV, PPTX and PNG/JPEG loaders |
+| Text and visual evidence | Text chunks, extracted tables, PDF page renders and image-oriented retrieval |
+| Dense retrieval | Sentence Transformers embeddings with ChromaDB |
+| Sparse retrieval | BM25 keyword matching |
+| Hybrid retrieval | Reciprocal Rank Fusion (RRF) of semantic and lexical rankings |
+| Retrieval refinement | Optional cross-encoder reranking and Maximal Marginal Relevance (MMR) |
+| Query processing | Rewrite, expansion, decomposition, multi-query and HyDE strategies |
+| Answer generation | Configurable text provider, vision provider and citation handling |
+| Interfaces | FastAPI endpoints, Streamlit UI and CLI scripts |
+| Evaluation | Synthetic corpus, ranking metrics and unit tests |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Documents] --> B[Load and extract]
+    B --> C[Chunk text and prepare metadata]
+    B --> V[Tables and visual evidence]
+    C --> D[(ChromaDB)]
+    C --> E[BM25 index]
+    V --> F[Visual retrieval]
+    Q[User question] --> P[Optional query enhancement]
+    P --> D
+    P --> E
+    P --> F
+    D --> R[Hybrid rank fusion]
+    E --> R
+    R --> S[Optional reranking and MMR]
+    S --> G[Evidence assembly]
+    F --> G
+    G --> L[LLM and vision generation]
+    L --> O[Answer with source references]
+    O --> U[Streamlit or API client]
+```
+
+This diagram summarizes the available modules and optional retrieval paths, not a guarantee that every strategy is active by default. The UI and API have their own component entry points.
+
+## Repository structure
+
+```text
+.
 ├── app/
-│   ├── api/                  # FastAPI application, routes, schemas, dependencies
-│   ├── chunking/             # Text chunking and metadata handling
-│   ├── config/               # Settings and logging configuration
-│   ├── embeddings/           # Embedding generation
-│   ├── evaluation/           # Retrieval and answer evaluation
-│   ├── generation/           # LLM/vision providers, prompts, answers, citations
-│   ├── ingestion/            # Document loading and processing
-│   ├── pipeline/             # Ingestion and RAG orchestration
-│   ├── query_processing/     # Rewrite, expansion, decomposition, HyDE, multi-query
-│   ├── retrieval/             # Dense, sparse, hybrid, visual, MMR, and reranking
-│   ├── services/             # Application services
-│   └── storage/              # Document stores, manifests, and vector storage
-├── data/
-│   ├── demo_corpus/           # Synthetic sample documents for demonstrations
-│   └── evaluation/            # Retrieval evaluation dataset
-├── docs/                      # Architecture, design decisions, guides, limitations
-├── frontend/
-│   └── streamlit_app.py       # Streamlit application
-├── scripts/                   # Corpus, ingestion, query, and evaluation utilities
+│   ├── api/                 # FastAPI application and routes
+│   ├── config/              # Environment settings and logging
+│   ├── ingestion/           # Document loaders and extraction
+│   ├── chunking/            # Chunking and metadata
+│   ├── embeddings/          # Sentence Transformers
+│   ├── storage/             # Vector storage and manifests
+│   ├── retrieval/           # Dense, sparse, fusion, MMR and reranking
+│   ├── query_processing/    # Query enhancement strategies
+│   ├── generation/          # LLM, vision and citations
+│   ├── pipeline/            # Ingestion and RAG orchestration
+│   ├── services/            # Document management
+│   └── evaluation/          # Retrieval and answer metrics
+├── frontend/streamlit_app.py
+├── scripts/                 # Demo, ingestion and benchmarks
+├── data/demo_corpus/
+├── data/evaluation/
 ├── tests/
-│   ├── api/
-│   ├── integration/
-│   └── unit/                  # Unit tests for core components
-├── .env.example               # Safe environment-variable template
-├── .gitignore
+├── docs/
+├── .env.example
 ├── Dockerfile
 ├── docker-compose.yml
-├── LICENSE
-├── pyproject.toml
-├── requirements.txt
-└── README.md
+└── requirements.txt
+```
 
-Generated vector-store data and uploaded documents under data/chroma_db/ and data/uploads/ should remain local and are excluded from version control by the project’s .gitignore rules.
+## Quick start
 
-⚙️ Installation and Setup
+**Prerequisites:** Python 3.11 or compatible later version, Git, and Ollama for the default local text/vision providers. Model downloads require sufficient disk space and memory.
 
-Prerequisites
-
-Python 3.11 is recommended because the project configuration requires Python 3.11 or later and several dependencies are pinned to specific versions.
-
-Git.
-
-Ollama, if using the configured local text or vision model providers.
-
-Docker Desktop, if trying the containerized setup.
-
-The first run may download Python packages and machine-learning models. Model loading and inference time depend on model size, available memory, hardware, and provider configuration.
-
-Step 1: Clone the Repository
-
-After creating the GitHub repository, use its actual URL. For the planned repository name, the command will be:
-
+```bash
 git clone https://github.com/Harshitraj123/multimodal-rag-knowledge-assistant.git
 cd multimodal-rag-knowledge-assistant
+python -m venv .venv
+```
 
-Step 2: Create a Virtual Environment
-
-In Windows PowerShell:
-
-py -3.11 -m venv .venv
+```powershell
+# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+```bash
 python -m pip install --upgrade pip
-
-If the py -3.11 command is unavailable, install Python 3.11 or use another compatible Python version after checking dependency compatibility. Avoid changing the system-wide execution policy just to activate this project’s environment.
-
-Step 3: Install Dependencies
-
 python -m pip install -r requirements.txt
+```
 
-Step 4: Create the Local Environment File
+### Configure local inference
 
-Copy the example configuration to a private .env file:
+Create a private `.env` with these settings (or copy the values from [.env.example](.env.example)):
 
-Copy-Item .env.example .env
-
-Review .env and adjust values to match your local setup. The example configuration uses the following defaults:
-
+```dotenv
 LLM_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434/v1
 OLLAMA_MODEL=llama3.2
 VISION_PROVIDER=ollama
 VISION_MODEL=llava
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+TOP_K=5
+CANDIDATE_K=20
+RERANKER_ENABLED=false
+MMR_ENABLED=false
+```
 
-Do not replace real credentials with placeholders in your local .env; keep actual credentials private. Never commit .env to GitHub. Only publish .env.example with non-secret example values.
+Start Ollama and download the configured models:
 
-Step 5: Prepare Ollama Models (Local Inference)
-
-If Ollama is your selected provider, install and start Ollama first. Then pull the configured models:
-
+```bash
 ollama pull llama3.2
 ollama pull llava
+```
 
-The commands above are relevant only when using the corresponding local text and vision models. Model availability and resource requirements depend on your machine. If you choose another provider, configure the environment variables expected by the provider implementation instead.
+For Groq text generation, use the supported provider settings and supply your own private API key. Check the current settings before enabling optional retrieval features.
 
-▶️ Running the Application
+### Run the application
 
-Run the backend and frontend in separate terminals from the project root, with the virtual environment activated in each terminal.
+In separate terminals, from the repository root:
 
-1. Start the FastAPI Backend
+```bash
+python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+```
 
-uvicorn app.api.main:app --reload
-
-When startup succeeds, open the interactive API documentation at:
-
-http://127.0.0.1:8000/docs
-
-2. Start the Streamlit Frontend
-
-In a second terminal:
-
+```bash
 streamlit run frontend/streamlit_app.py
+```
 
-Open the local URL printed by Streamlit. If the interface cannot communicate with the backend, verify that the API process is running and review the API address configured in the application settings.
+- Streamlit: http://localhost:8501
+- Swagger UI: http://localhost:8000/docs
 
-3. Demo, Ingestion, and Evaluation Scripts
+Upload and ingest documents, then ask a question. Inspect the retrieved sources and citation warnings rather than accepting the answer uncritically.
 
-The repository includes helper scripts for creating a demo corpus, ingesting documents, running a query demonstration, and evaluating retrieval. Inspect their options or configuration before running them:
+### Run a reproducible CLI demo
 
+```bash
 python scripts/create_demo_corpus.py
-python scripts/ingest.py
-python scripts/query_demo.py
+python scripts/ingest.py --dir data/demo_corpus
+python scripts/query_demo.py "What embedding model is used and what is its dimension?"
+```
+
+## API reference
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Health status |
+| POST | `/upload` | Upload a document |
+| POST | `/ingest` | Index a document using its server-side file path |
+| GET | `/documents` | List indexed documents |
+| DELETE | `/documents/{doc_id}` | Request document removal |
+| POST | `/search` | Retrieve evidence without answer generation |
+| POST | `/query` | Generate an answer with sources and retrieval metadata |
+
+Example query after ingestion:
+
+```bash
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What does the technical report describe?","retrieval_method":"hybrid","top_k":5}'
+```
+
+## Evaluation
+
+The benchmark compares dense, sparse BM25 and hybrid RRF retrieval at k=5 against the included evaluation dataset.
+
+```bash
+python -m pytest tests/unit
 python scripts/evaluate_retrieval.py
+```
 
-Run the scripts only when their actions are appropriate for your local data. In particular, verify the configured data paths and persistent-store behavior before re-ingesting a corpus.
+Index the demo corpus before benchmarking. Results are written to `data/evaluation/benchmark_results.json`.
 
-🧪 Testing
+| Metric | What it measures |
+| --- | --- |
+| Hit@k | Whether at least one relevant item is retrieved |
+| Recall@k | Proportion of relevant evidence retrieved |
+| MRR | Rank of the first relevant result |
+| nDCG@k | Quality of ranked retrieval with relevance weighting |
 
-Run the full test suite from the project root:
+Report actual results alongside corpus version, model choices and retrieval configuration. No unmeasured benchmark scores are claimed.
 
-python -m pytest
+## Docker
 
-Run unit tests separately:
-
-python -m pytest tests/unit -v
-
-A passing unit-test suite is useful evidence for the components covered by those tests, but it does not by itself prove that the complete app works with live Ollama models, uploaded documents, Docker, and every UI workflow. Record the test command and result after executing it in your environment.
-
-🐳 Docker
-
-The repository includes a Dockerfile and docker-compose.yml. To try the container configuration:
-
+```bash
 docker compose up --build
+```
 
-Review the Compose file and required environment variables before starting containers. Local model access may need additional configuration so that a container can reach the Ollama service on the host. Container startup and model connectivity should be verified in the target environment.
+Review [docker-compose.yml](docker-compose.yml) before starting. The default setup expects an accessible Ollama service on the host; ensure the container base URL is appropriate for your operating system. Validate API/UI indexing consistency before using both processes concurrently.
 
-Stop a running Compose session with Ctrl+C; use docker compose down when appropriate.
+## Documentation
 
-📊 Evaluation and Quality Checks
+- [Architecture](docs/ARCHITECTURE.md)
+- [Design decisions](docs/DESIGN_DECISIONS.md)
+- [Limitations](docs/LIMITATIONS.md)
+- [Learning guide](docs/LEARNING_GUIDE.md)
+- [Interview preparation](docs/INTERVIEW_PREPARATION.md)
 
-The project includes retrieval-evaluation utilities and a version-controlled evaluation dataset. To make results reproducible, report:
+## Security and current limitations
 
-The evaluation dataset version and number of queries.
+This is a local development and portfolio project, not a hardened multi-tenant service. Add authentication, restrict ingestion to authorized upload paths, enforce upload limits and review document deletion across every index before public deployment. Keep private files, embeddings and API keys out of Git. Citations improve traceability but do not guarantee factual correctness. Validate provider connectivity, visual retrieval and cross-process storage behavior locally.
 
-The retrieval strategy and values for TOP_K and CANDIDATE_K.
+## Author
 
-Whether query enhancement, MMR, or reranking was enabled.
+**Harshit Raj** — AI Engineering · Generative AI · Information Retrieval
 
-The embedding, reranker, and LLM model names used.
+[GitHub](https://github.com/Harshitraj123) · [LinkedIn](https://www.linkedin.com/in/harshitraj010204)
 
-Hit@k, Recall@k, MRR, and nDCG@k values from the actual run.
+## License and acknowledgment
 
-No performance figures are reported here because they should come from a measured run, not estimates.
-
-🔄 Development Workflow and Status
-
-Component
-
-Purpose
-
-Status in this repository
-
-Document ingestion
-
-Load supported formats and prepare content
-
-Code modules present; verify end-to-end locally
-
-Dense and sparse retrieval
-
-Semantic and keyword search
-
-Retrieval modules present; verify against the evaluation dataset
-
-Rank fusion
-
-Combine dense and sparse rankings
-
-Fusion module and unit tests present
-
-Query enhancement
-
-Rewrite, expand, decompose, multi-query, and HyDE
-
-Strategy modules present; verify with configured providers
-
-Generation and citations
-
-Build evidence-grounded answers
-
-Provider and citation modules present; verify with live models
-
-FastAPI backend
-
-Expose application endpoints
-
-Application and route modules present; test startup and endpoints
-
-Streamlit frontend
-
-Provide an interactive UI
-
-Frontend file present; test UI/backend integration
-
-Evaluation
-
-Measure retrieval and answer quality
-
-Evaluation modules and dataset present; run and record results
-
-Docker
-
-Containerized execution
-
-Configuration files present; build and test containers
-
-🛣️ Future Enhancements
-
-Potential next steps for the project include:
-
-Add a reproducible benchmark report with dataset details and measured retrieval results.
-
-Expand integration tests for live provider connectivity and document-upload workflows.
-
-Add automated linting and test execution to a GitHub Actions workflow.
-
-Improve provider error messages and health checks for local model services.
-
-Add deployment-specific configuration and documented operational monitoring.
-
-Capture response latency and resource use under a defined test setup.
-
-Document a repeatable demonstration using the included synthetic corpus.
-
-These are suggested improvements, not claims that the items are already implemented.
-
-🔐 Security and Data Handling
-
-Keep .env, API keys, access tokens, and private connection strings out of version control.
-
-Publish .env.example with safe, non-secret values only.
-
-Do not commit private PDFs, customer documents, uploaded files, generated vector databases, or other local artifacts unless they are intentionally public and appropriately licensed.
-
-Review .gitignore before staging files and inspect the staged diff before every commit.
-
-Treat retrieved documents as evidence to check, not as a guarantee that an LLM response is correct.
-
-Review docs/LIMITATIONS.md before relying on generated answers in consequential situations.
-
-🎓 Learning Outcomes
-
-This project provides hands-on work with:
-
-Retrieval-Augmented Generation (RAG) system structure.
-
-Multiformat document ingestion and chunking.
-
-Embeddings, vector stores, and sparse retrieval.
-
-Hybrid search and Reciprocal Rank Fusion.
-
-Reranking and diversity-aware retrieval.
-
-Query enhancement patterns for LLM applications.
-
-Source-grounded generation and citation handling.
-
-Retrieval evaluation metrics and testable components.
-
-FastAPI, Streamlit, environment configuration, and Docker basics.
-
-👨‍💻 Author
-
-Harshit Raj
-Computer Science & Engineering | AI/ML | Generative AI
-
-GitHub: Harshitraj123
-
-LinkedIn: harshitraj010204
-
-📜 License
-
-This project is licensed under the MIT License. See the LICENSE file for details.
-
-🙌 Acknowledgment
-
-Architecture concepts were informed in part by techwithprateek/agenticai-projects. This repository presents its own code organization, retrieval pipeline, tests, evaluation utilities, and interface; retain this acknowledgment when publishing if it accurately reflects the project's inspiration.
+Distributed under the [MIT License](LICENSE). Architecture concepts were informed in part by [techwithprateek/agenticai-projects](https://github.com/techwithprateek/agenticai-projects).
